@@ -1,0 +1,30 @@
+name: AsteroidOS GT2 emulator
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: gt2-emulator
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar executor temporário
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/powershell
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends git build-essential cpio diffstat gawk file chrpath texinfo python3 python3-packaging python3-setuptools wget shared-mime-info zstd liblz4-tool locales unzip rsync socat xz-utils iproute2
+          sudo locale-gen en_US.UTF-8
+          df -h .
+      - name: Compilar emulador x86
+        run: bash cloud.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gt2preview-qemu-x86
+          path: result/
+          retention-days: 1
+          if-no-files-found: error
